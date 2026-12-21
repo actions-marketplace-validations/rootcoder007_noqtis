@@ -20,9 +20,10 @@ permissions:
 concurrency:
   # every commit of main is scanned to the end, as tags, releases and pull
   # requests are: a run replaced by a newer push left its commit unscanned
-  # (OpenSSF Scorecard, SAST)
-  group: codeql-${{ github.ref }}-${{ github.event_name }}-${{ github.sha }}
-  cancel-in-progress: false
+  # (OpenSSF Scorecard, SAST). Pull requests only need the latest head; a
+  # pile of per-SHA PR runs exhausts the installation token.
+  group: codeql-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.ref, github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:
@@ -36,7 +37,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: c-cpp
           build-mode: manual
@@ -46,6 +47,6 @@ jobs:
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DNQTESTS=OFF
           cmake --build build -j4
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: "/language:c-cpp"
