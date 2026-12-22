@@ -70,7 +70,12 @@ static int bput(buf *b, const void *x, size_t n) {
     b->p = q;
     b->cap = c;
   }
-  if (n > 0) memcpy(b->p + b->n, x, n);
+  if (n > 0) {
+    /* the invariant bput keeps: a capacity above zero means a block, and an
+     * empty buffer holds neither */
+    if (b->p == NULL) return -1;
+    memcpy(b->p + b->n, x, n);
+  }
   b->n += n;
   return 0;
 }
@@ -417,7 +422,9 @@ static int relay(const char *listen_, const char *pf) {
   memset(&hi, 0, sizeof hi);
   hi.ai_socktype = SOCK_STREAM;
   hi.ai_flags = AI_PASSIVE;
-  if (getaddrinfo(h, p, &hi, &ai) != 0) {
+  /* a zero return does not promise a list: with no address for the name the
+   * call succeeds and leaves ai NULL */
+  if (getaddrinfo(h, p, &hi, &ai) != 0 || ai == NULL) {
     ncmsg("chat", "cannot resolve %s", ncesc(listen_));
     return NCUSE;
   }
